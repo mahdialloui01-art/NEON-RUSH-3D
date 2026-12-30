@@ -2,9 +2,21 @@ extends Node3D
 ## Procedural greybox environment. Main camera is owned by main.tscn.
 
 func _ready() -> void:
+	_set_boot_status("BOOT 3A/6: GROUND")
+	await get_tree().process_frame
 	_build_ground()
+	_set_boot_status("BOOT 3B/6: ARCHITECTURE")
+	await get_tree().process_frame
 	_build_architecture()
+	_set_boot_status("BOOT 3C/6: LIGHTING")
+	await get_tree().process_frame
 	_build_lighting()
+	_set_boot_status("BOOT 3/6: WORLD READY")
+
+func _set_boot_status(message: String) -> void:
+	var label := get_tree().root.get_node_or_null("ShadowReign/BootDiagnostic/BootLabel") as Label
+	if label:
+		label.text = "SHADOW REIGN\n" + message
 
 func _build_ground() -> void:
 	var body := StaticBody3D.new()
@@ -24,9 +36,10 @@ func _build_ground() -> void:
 	body.add_child(floor)
 
 func _build_architecture() -> void:
+	var heights := [3.8, 2.7, 4.4, 3.1, 4.1, 2.9, 4.5, 3.4]
 	for i in range(8):
 		var x := -10.5 + float(i) * 3.0
-		var height := [3.8, 2.7, 4.4, 3.1, 4.1, 2.9, 4.5, 3.4][i]
+		var height: float = heights[i]
 		_add_box("RuinedPier_%02d" % i, Vector3(0.72, height, 0.9), Vector3(x, height * 0.5 - 0.22, -2.0), Color("242b3b"))
 	_add_box("RearWall", Vector3(25.0, 5.0, 0.65), Vector3(0.0, 2.25, -3.25), Color("111827"))
 	_add_box("BrokenLintel_Left", Vector3(4.2, 0.55, 0.9), Vector3(-8.4, 4.3, -2.5), Color("303345"))
