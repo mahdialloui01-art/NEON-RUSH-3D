@@ -7,13 +7,22 @@ signal health_changed(value: int)
 const HitboxScript = preload("res://scripts/combat/combat_hitbox.gd")
 const HurtboxScript = preload("res://scripts/combat/combat_hurtbox.gd")
 
+enum AIState { IDLE, CHASE, TELEGRAPH, ATTACK, RECOVERY, HITSTUN, DEAD }
+
 @export var max_health := 60
+@export var chase_speed := 2.4
+@export var attack_range := 1.25
+@export var attack_damage := 10
+@export var telegraph_duration := 0.42
+@export var recovery_duration := 0.55
+
 var health := 60
-var speed := 2.4
-var attack_timer := 0.0
-var attack_active_timer := 0.0
 var gravity := 22.0
+var state := AIState.IDLE
+var state_timer := 0.0
+var attack_cooldown := 0.45
 var hit_flash_timer := 0.0
+var facing := -1.0
 var body_material: StandardMaterial3D
 var player: Node3D
 var attack_hitbox: Area3D
@@ -46,50 +55,95 @@ func _ready() -> void:
 	var hurtbox := HurtboxScript.new()
 	hurtbox.name = "Hurtbox"
 	add_child(hurtbox)
-
 	attack_hitbox = HitboxScript.new()
 	attack_hitbox.name = "AttackHitbox"
 	add_child(attack_hitbox)
 
 func _physics_process(delta: float) -> void:
-	attack_timer = maxf(0.0, attack_timer - delta)
+	if state == AIState.DEAD:
+		return
+	attack_cooldown = maxf(0.0, attack_cooldown - delta)
+	state_timer = maxf(0.0, state_timer - delta)
 	hit_flash_timer = maxf(0.0, hit_flash_timer - delta)
-	if attack_active_timer > 0.0:
-		attack_active_timer = maxf(0.0, attack_active_timer - delta)
-		if attack_active_timer <= 0.0:
-			attack_hitbox.deactivate()
-
 	if hit_flash_timer <= 0.0:
 		body_material.emission_energy_multiplier = 0.35
 
-	if not is_instance_valid(player):
-		velocity.x = move_toward(velocity.x, 0.0, speed)
-	else:
-		var dx := player.global_position.x - global_position.x
-		if absf(dx) > 1.15:
-			velocity.x = signf(dx) * speed
-		else:
+	match state:
+		AIState.IDLE, AIState.CHASE:
+			_update_pursuit()
+		AIState.TELEGRAPH:
+			velocity.x = move_toward(velocity.x, 0.0, 28.0 * delta)
+			body_material.emission_energy_multiplier = 1.2 + absf(sin(Time.get_ticks_msec() * 0.018)) * 1.0
+			if state_timer <= 0.0:
+				_start_attack()
+		AIState.ATTACK:
 			velocity.x = 0.0
-			if attack_timer <= 0.0:
-				attack_timer = 1.1
-				var attack_direction := signf(dx)
-				if is_zero_approx(attack_direction):
-					attack_direction = -1.0
-				attack_hitbox.position = Vector3(attack_direction * 1.0, 0.85, 0.0)
-				attack_hitbox.activate(10, self)
-				attack_active_timer = 0.16
+			if state_timer <= 0.0:
+				attack_hitbox.deactivate()
+				state = AIState.RECOVERY
+				state_timer = recovery_duration
+		AIState.RECOVERY:
+			velocity.x = move_toward(velocity.x, 0.0, 20.0 * delta)
+			if state_timer <= 0.0:
+				state = AIState.CHASE
+				attack_cooldown = 0.28
+		AIState.HITSTUN:
+			velocity.x = move_toward(velocity.x, 0.0, 20.0 * delta)
+			if state_timer <= 0.0:
+				state = AIState.CHASE
 
 	if not is_on_floor():
 		velocity.y -= gravity * delta
+	elif velocity.y < 0.0:
+		velocity.y = 0.0
+	velocity.z = 0.0
 	move_and_slide()
 
+func _update_pursuit() -> void:
+	if not is_instance_valid(player):
+		state = AIState.IDLE
+		velocity.x = move_toward(velocity.x, 0.0, 8.0)
+		return
+	var dx := player.global_position.x - global_position.x
+	if absf(dx) > 0.01:
+		facing = signf(dx)
+	if absf(dx) > attack_range:
+		state = AIState.CHASE
+		velocity.x = facing * chase_speed
+	else:
+		velocity.x = 0.0
+		state = AIState.TELEGRAPH
+		state_timer = telegraph_duration
+		body_material.emission_energy_multiplier = 1.5
+
+func _start_attack() -> void:
+	if not is_instance_valid(player):
+		state = AIState.CHASE
+		return
+	var dx := player.global_position.x - global_position.x
+	if absf(dx) > attack_range + 0.35:
+		state = AIState.CHASE
+		return
+	facing = signf(dx) if not is_zero_approx(dx) else facing
+	attack_hitbox.position = Vector3(facing * 1.0, 0.85, 0.0)
+	attack_hitbox.activate(attack_damage, self)
+	state = AIState.ATTACK
+	state_timer = 0.16
+	body_material.emission_energy_multiplier = 2.2
+
 func take_damage(amount: int) -> void:
-	if health <= 0:
+	if health <= 0 or state == AIState.DEAD:
 		return
 	health = maxi(0, health - amount)
 	health_changed.emit(health)
+	attack_hitbox.deactivate()
 	hit_flash_timer = 0.12
 	body_material.emission_energy_multiplier = 2.0
 	if health == 0:
+		state = AIState.DEAD
 		died.emit()
 		queue_free()
+		return
+	state = AIState.HITSTUN
+	state_timer = 0.18
+	velocity.x = -facing * 1.8

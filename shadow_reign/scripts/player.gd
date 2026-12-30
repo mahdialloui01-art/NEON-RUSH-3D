@@ -8,23 +8,34 @@ signal combo_changed(value: int)
 const HitboxScript = preload("res://scripts/combat/combat_hitbox.gd")
 const HurtboxScript = preload("res://scripts/combat/combat_hurtbox.gd")
 
+enum CombatState { IDLE, MOVE, JUMP, FALL, DODGE, ATTACK, HITSTUN, DEAD }
+
 @export var move_speed := 7.0
 @export var jump_velocity := 8.5
 @export var dodge_speed := 13.0
 @export var max_health := 100
+@export var hitstun_duration := 0.18
+
 var health := 100
 var gravity := 22.0
 var facing := 1.0
+var state := CombatState.IDLE
 var attack_cooldown := 0.0
-var attack_active_timer := 0.0
+var attack_phase_timer := 0.0
+var attack_phase := 0
 var combo_window := 0.0
 var combo_step := 0
 var dodge_timer := 0.0
 var invulnerable_timer := 0.0
+var hitstun_timer := 0.0
+var queued_combo := false
 var visual: Node3D
 var attack_hitbox: Area3D
 
 const COMBO_DAMAGE := [20, 25, 35]
+const ATTACK_STARTUP := [0.08, 0.10, 0.14]
+const ATTACK_ACTIVE := [0.12, 0.13, 0.16]
+const ATTACK_RECOVERY := [0.18, 0.20, 0.30]
 
 func _ready() -> void:
 	health = max_health
@@ -67,7 +78,6 @@ func _ready() -> void:
 	var hurtbox := HurtboxScript.new()
 	hurtbox.name = "Hurtbox"
 	add_child(hurtbox)
-
 	attack_hitbox = HitboxScript.new()
 	attack_hitbox.name = "AttackHitbox"
 	add_child(attack_hitbox)
@@ -75,63 +85,118 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	attack_cooldown = maxf(0.0, attack_cooldown - delta)
 	combo_window = maxf(0.0, combo_window - delta)
-	if combo_window <= 0.0 and attack_cooldown <= 0.0:
-		combo_step = 0
-
-	if attack_active_timer > 0.0:
-		attack_active_timer = maxf(0.0, attack_active_timer - delta)
-		if attack_active_timer <= 0.0:
-			attack_hitbox.deactivate()
-
-	dodge_timer = maxf(0.0, dodge_timer - delta)
 	invulnerable_timer = maxf(0.0, invulnerable_timer - delta)
+
+	if state == CombatState.DEAD:
+		return
+
+	if state == CombatState.DODGE:
+		dodge_timer -= delta
+		velocity.x = facing * dodge_speed
+		if dodge_timer <= 0.0:
+			state = CombatState.IDLE
+	elif state == CombatState.HITSTUN:
+		hitstun_timer -= delta
+		velocity.x = move_toward(velocity.x, 0.0, 24.0 * delta)
+		if hitstun_timer <= 0.0:
+			state = CombatState.IDLE
+	elif state == CombatState.ATTACK:
+		_update_attack(delta)
+		velocity.x = move_toward(velocity.x, 0.0, 30.0 * delta)
+	else:
+		_update_movement(delta)
 
 	if not is_on_floor():
 		velocity.y -= gravity * delta
-	elif Input.is_action_just_pressed("jump"):
-		velocity.y = jump_velocity
+	elif velocity.y < 0.0:
+		velocity.y = 0.0
 
+	velocity.z = 0.0
+	move_and_slide()
+
+func _update_movement(delta: float) -> void:
 	var direction := Input.get_axis("move_left", "move_right")
 	if absf(direction) > 0.01:
 		facing = signf(direction)
 		visual.rotation.y = 0.0 if facing > 0.0 else PI
-
-	if dodge_timer > 0.0:
-		velocity.x = facing * dodge_speed
-	else:
 		velocity.x = direction * move_speed
-	velocity.z = 0.0
-	move_and_slide()
+		state = CombatState.MOVE
+	else:
+		velocity.x = move_toward(velocity.x, 0.0, move_speed * 8.0 * delta)
+		state = CombatState.IDLE
+
+	if is_on_floor() and Input.is_action_just_pressed("jump"):
+		velocity.y = jump_velocity
+		state = CombatState.JUMP
+	elif not is_on_floor() and velocity.y < 0.0:
+		state = CombatState.FALL
 
 	if Input.is_action_just_pressed("attack"):
 		attack()
 
+func _update_attack(delta: float) -> void:
+	attack_phase_timer -= delta
+	if attack_phase == 0 and attack_phase_timer <= 0.0:
+		attack_hitbox.position = Vector3(facing * 1.05, 0.9, 0.0)
+		attack_hitbox.activate(COMBO_DAMAGE[combo_step], self)
+		attack_phase = 1
+		attack_phase_timer = ATTACK_ACTIVE[combo_step]
+	elif attack_phase == 1 and attack_phase_timer <= 0.0:
+		attack_hitbox.deactivate()
+		attack_phase = 2
+		attack_phase_timer = ATTACK_RECOVERY[combo_step]
+	elif attack_phase == 2 and attack_phase_timer <= 0.0:
+		if queued_combo and combo_step < COMBO_DAMAGE.size() - 1:
+			combo_step += 1
+			queued_combo = false
+			combo_window = 0.85
+			combo_changed.emit(combo_step + 1)
+			_begin_attack_phase()
+		else:
+			queued_combo = false
+			state = CombatState.IDLE
+			if combo_window <= 0.0:
+				combo_step = 0
+
+func _begin_attack_phase() -> void:
+	attack_phase = 0
+	attack_phase_timer = ATTACK_STARTUP[combo_step]
+	attack_cooldown = ATTACK_STARTUP[combo_step] + ATTACK_ACTIVE[combo_step] + ATTACK_RECOVERY[combo_step]
+
 func attack() -> void:
+	if state == CombatState.DEAD or state == CombatState.DODGE or state == CombatState.HITSTUN:
+		return
+	if state == CombatState.ATTACK:
+		if combo_step < COMBO_DAMAGE.size() - 1 and combo_window > 0.0:
+			queued_combo = true
+		return
 	if attack_cooldown > 0.0:
 		return
 	if combo_window <= 0.0:
 		combo_step = 0
-	else:
-		combo_step = (combo_step + 1) % COMBO_DAMAGE.size()
-
-	var damage: int = COMBO_DAMAGE[combo_step]
-	attack_cooldown = 0.28
+	queued_combo = false
+	state = CombatState.ATTACK
 	combo_window = 0.85
 	combo_changed.emit(combo_step + 1)
-
-	attack_hitbox.position = Vector3(facing * 1.05, 0.9, 0.0)
-	attack_hitbox.activate(damage, self)
-	attack_active_timer = 0.12
+	_begin_attack_phase()
 
 func dodge() -> void:
-	if dodge_timer <= 0.0:
-		dodge_timer = 0.22
-		invulnerable_timer = 0.28
+	if state in [CombatState.DEAD, CombatState.DODGE, CombatState.HITSTUN, CombatState.ATTACK]:
+		return
+	state = CombatState.DODGE
+	dodge_timer = 0.22
+	invulnerable_timer = 0.28
+	attack_hitbox.deactivate()
 
 func take_damage(amount: int) -> void:
 	if invulnerable_timer > 0.0 or health <= 0:
 		return
 	health = maxi(0, health - amount)
 	health_changed.emit(health)
+	attack_hitbox.deactivate()
 	if health == 0:
+		state = CombatState.DEAD
 		defeated.emit()
+		return
+	state = CombatState.HITSTUN
+	hitstun_timer = hitstun_duration
