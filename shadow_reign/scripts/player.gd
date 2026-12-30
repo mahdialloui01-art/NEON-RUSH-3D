@@ -8,7 +8,6 @@ signal combo_changed(value: int)
 const HitboxScript = preload("res://scripts/combat/combat_hitbox.gd")
 const HurtboxScript = preload("res://scripts/combat/combat_hurtbox.gd")
 const AnimationControllerScript = preload("res://scripts/animation/character_animation_controller.gd")
-const AnimationControllerScript = preload("res://scripts/animation/character_animation_controller.gd")
 
 enum CombatState { IDLE, MOVE, JUMP, FALL, DODGE, ATTACK, HITSTUN, DEAD }
 
@@ -33,7 +32,6 @@ var hitstun_timer := 0.0
 var queued_combo := false
 var visual: Node3D
 var attack_hitbox: Area3D
-var animation_controller: Node
 var animation_controller: Node
 
 const COMBO_DAMAGE := [20, 25, 35]
@@ -107,6 +105,7 @@ func _physics_process(delta: float) -> void:
 	invulnerable_timer = maxf(0.0, invulnerable_timer - delta)
 
 	if state == CombatState.DEAD:
+		_update_animation()
 		return
 
 	if state == CombatState.DODGE:
@@ -143,13 +142,13 @@ func _update_animation() -> void:
 		CombatState.MOVE:
 			animation_controller.call("play_clip", &"Jog_Fwd_Loop" if absf(velocity.x) > move_speed * 0.65 else &"Walk_Loop")
 		CombatState.JUMP:
-			animation_controller.call("play_clip", &"Jump_Start")
+			animation_controller.call("play_clip", &"Jump_Loop")
 		CombatState.FALL:
 			animation_controller.call("play_clip", &"Jump_Loop")
 		CombatState.DODGE:
 			animation_controller.call("play_clip", &"Roll")
 		CombatState.ATTACK:
-			animation_controller.call("play_clip", &"Sword_Attack")
+			animation_controller.call("play_clip", &"Sword_Attack", 0.08, true)
 		CombatState.HITSTUN:
 			animation_controller.call("play_clip", &"Hit_Chest")
 		CombatState.DEAD:
