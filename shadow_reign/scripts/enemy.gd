@@ -112,9 +112,12 @@ func _update_pursuit() -> void:
 		velocity.x = facing * chase_speed
 	else:
 		velocity.x = 0.0
-		state = AIState.TELEGRAPH
-		state_timer = telegraph_duration
-		body_material.emission_energy_multiplier = 1.5
+		if attack_cooldown <= 0.0:
+			state = AIState.TELEGRAPH
+			state_timer = telegraph_duration
+			body_material.emission_energy_multiplier = 1.5
+		else:
+			state = AIState.IDLE
 
 func _start_attack() -> void:
 	if not is_instance_valid(player):
@@ -127,6 +130,7 @@ func _start_attack() -> void:
 	facing = signf(dx) if not is_zero_approx(dx) else facing
 	attack_hitbox.position = Vector3(facing * 1.0, 0.85, 0.0)
 	attack_hitbox.activate(attack_damage, self)
+	attack_cooldown = 1.15
 	state = AIState.ATTACK
 	state_timer = 0.16
 	body_material.emission_energy_multiplier = 2.2
