@@ -121,7 +121,7 @@ func _update_animation() -> void:
 		return
 	match state:
 		AIState.IDLE, AIState.RECOVERY:
-			animation_controller.play_clip(&"Idle_Loop")
+			animation_controller.call("play_clip", &"Idle_Loop")
 		AIState.CHASE:
 			animation_controller.play_clip(&"Jog_Fwd_Loop")
 		AIState.TELEGRAPH:
