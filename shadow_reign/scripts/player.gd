@@ -115,21 +115,33 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 
 func _update_movement(delta: float) -> void:
+	# Read the action map here so both physical keys and virtual touch buttons
+	# use the exact same dodge path.
+	if Input.is_action_just_pressed("dodge"):
+		dodge()
+		if state == CombatState.DODGE:
+			return
+
 	var direction := Input.get_axis("move_left", "move_right")
 	if absf(direction) > 0.01:
 		facing = signf(direction)
 		visual.rotation.y = 0.0 if facing > 0.0 else PI
 		velocity.x = direction * move_speed
-		state = CombatState.MOVE
 	else:
 		velocity.x = move_toward(velocity.x, 0.0, move_speed * 8.0 * delta)
-		state = CombatState.IDLE
 
-	if is_on_floor() and Input.is_action_just_pressed("jump"):
-		velocity.y = jump_velocity
-		state = CombatState.JUMP
-	elif not is_on_floor() and velocity.y < 0.0:
-		state = CombatState.FALL
+	# Keep airborne states stable; do not overwrite JUMP with IDLE/MOVE
+	# during the rising part of the jump.
+	if is_on_floor():
+		if Input.is_action_just_pressed("jump"):
+			velocity.y = jump_velocity
+			state = CombatState.JUMP
+		elif absf(direction) > 0.01:
+			state = CombatState.MOVE
+		else:
+			state = CombatState.IDLE
+	else:
+		state = CombatState.JUMP if velocity.y > 0.0 else CombatState.FALL
 
 	if Input.is_action_just_pressed("attack"):
 		attack()
