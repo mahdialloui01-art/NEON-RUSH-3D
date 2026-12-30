@@ -62,6 +62,17 @@ func _ready() -> void:
 	mesh.material_override = material
 	visual.add_child(mesh)
 
+	# Optional licensed Quaternius hero model; keep capsule as CI-safe fallback.
+	var hero_model_path := "res://assets/characters/Elf_Male.glb"
+	if ResourceLoader.exists(hero_model_path):
+		var hero_scene := load(hero_model_path) as PackedScene
+		if hero_scene != null:
+			var hero_model := hero_scene.instantiate() as Node3D
+			if hero_model != null:
+				hero_model.name = "Kael_Quaternius"
+				visual.add_child(hero_model)
+				mesh.visible = false
+
 	var blade := MeshInstance3D.new()
 	var blade_mesh := BoxMesh.new()
 	blade_mesh.size = Vector3(0.12, 1.25, 0.12)
