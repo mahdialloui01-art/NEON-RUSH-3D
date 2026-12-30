@@ -79,7 +79,7 @@ jobs:
           ANDROID_SDK_ROOT: ${{ env.ANDROID_HOME }}
         run: |
           mkdir -p shadow_reign/build
-          ./Godot_v4.3-stable_linux.x86_64 --headless --path shadow_reign --export-debug "Android" shadow_reign/build/SHADOW_REIGN-debug.apk
+          ./Godot_v4.3-stable_linux.x86_64 --headless --path shadow_reign --export-debug "Android" build/SHADOW_REIGN-debug.apk
 
       - name: Verify APK
         run: test -s shadow_reign/build/SHADOW_REIGN-debug.apk
