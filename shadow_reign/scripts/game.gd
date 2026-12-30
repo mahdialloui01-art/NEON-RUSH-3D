@@ -11,11 +11,30 @@ var kills := 0
 var finished := false
 
 func _ready() -> void:
+	_setup_input_actions()
 	add_to_group("game_controller")
 	_build_world()
 	_spawn_player()
 	_spawn_enemy()
 	_build_hud()
+
+func _setup_input_actions() -> void:
+	_add_key_action("move_left", KEY_A)
+	_add_key_action("move_left", KEY_LEFT)
+	_add_key_action("move_right", KEY_D)
+	_add_key_action("move_right", KEY_RIGHT)
+	_add_key_action("jump", KEY_SPACE)
+	_add_key_action("attack", KEY_J)
+	_add_key_action("dodge", KEY_K)
+	_add_key_action("dodge", KEY_SHIFT)
+	_add_key_action("restart", KEY_R)
+
+func _add_key_action(action_name: String, keycode: Key) -> void:
+	if not InputMap.has_action(action_name):
+		InputMap.add_action(action_name)
+	var key_event := InputEventKey.new()
+	key_event.physical_keycode = keycode
+	InputMap.action_add_event(action_name, key_event)
 
 func _build_world() -> void:
 	var world := WorldEnvironment.new()
