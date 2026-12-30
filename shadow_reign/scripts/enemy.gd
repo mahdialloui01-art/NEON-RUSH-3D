@@ -123,15 +123,15 @@ func _update_animation() -> void:
 		AIState.IDLE, AIState.RECOVERY:
 			animation_controller.call("play_clip", &"Idle_Loop")
 		AIState.CHASE:
-			animation_controller.play_clip(&"Jog_Fwd_Loop")
+			animation_controller.call("play_clip", &"Jog_Fwd_Loop")
 		AIState.TELEGRAPH:
-			animation_controller.play_clip(&"Sword_Idle")
+			animation_controller.call("play_clip", &"Sword_Idle")
 		AIState.ATTACK:
-			animation_controller.play_clip(&"Sword_Attack")
+			animation_controller.call("play_clip", &"Sword_Attack")
 		AIState.HITSTUN:
-			animation_controller.play_clip(&"Hit_Chest")
+			animation_controller.call("play_clip", &"Hit_Chest")
 		AIState.DEAD:
-			animation_controller.play_clip(&"Death01")
+			animation_controller.call("play_clip", &"Death01")
 
 func _update_pursuit() -> void:
 	if not is_instance_valid(player):
