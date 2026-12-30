@@ -1,5 +1,6 @@
 extends Node3D
-## Composition root: owns gameplay actors and connects independent systems.
+## Composition root. Camera is authored in main.tscn so Android always has
+## an active camera before procedural gameplay nodes are spawned.
 
 const PlayerScript = preload("res://scripts/player.gd")
 const EnemyScript = preload("res://scripts/enemy.gd")
@@ -14,33 +15,18 @@ var finished := false
 func _ready() -> void:
 	_setup_input_actions()
 	add_to_group("game_controller")
-
+	var camera := get_node_or_null("GameplayCamera") as Camera3D
+	if camera:
+		camera.current = true
+		camera.make_current()
+	else:
+		push_error("SHADOW REIGN: Main GameplayCamera is missing.")
 	var level := LevelScript.new()
 	level.name = "ForgottenVillageGreybox"
 	add_child(level)
-
 	_spawn_player()
 	_spawn_enemy()
 	_spawn_hud()
-	_activate_gameplay_camera(level)
-
-func _activate_gameplay_camera(level: Node3D) -> void:
-	# Reassert the camera only after the complete scene tree has entered the
-	# viewport. This avoids a blank Android frame when a camera is created by
-	# a dynamically-added level node during _ready().
-	var camera := level.get_node_or_null("GameplayCamera") as Camera3D
-	if camera == null:
-		camera = Camera3D.new()
-		camera.name = "GameplayCamera"
-		add_child(camera)
-	camera.position = Vector3(0.0, 6.0, 18.0)
-	camera.look_at(Vector3(0.0, 1.0, 0.0), Vector3.UP)
-	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.size = 13.5
-	camera.near = 0.1
-	camera.far = 120.0
-	camera.current = true
-	camera.make_current()
 
 func _setup_input_actions() -> void:
 	_add_key_action("move_left", KEY_A)
