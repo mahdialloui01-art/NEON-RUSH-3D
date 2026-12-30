@@ -78,7 +78,7 @@ func _ready() -> void:
 				animation_controller = AnimationControllerScript.new()
 				animation_controller.name = "CharacterAnimationController"
 				hero_model.add_child(animation_controller)
-				animation_controller.configure(hero_model, "res://assets/animations/player/movement/UAL1_Standard.glb")
+				animation_controller.call("configure", hero_model, "res://assets/animations/player/movement/UAL1_Standard.glb")
 				mesh.visible = false
 
 	var blade := MeshInstance3D.new()
@@ -139,7 +139,7 @@ func _update_animation() -> void:
 		return
 	match state:
 		CombatState.IDLE:
-			animation_controller.play_clip(&"Idle_Loop")
+			animation_controller.call("play_clip", &"Idle_Loop")
 		CombatState.MOVE:
 			animation_controller.play_clip(&"Jog_Fwd_Loop" if absf(velocity.x) > move_speed * 0.65 else &"Walk_Loop")
 		CombatState.JUMP:
