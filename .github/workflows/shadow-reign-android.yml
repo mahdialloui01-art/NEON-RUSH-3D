@@ -53,18 +53,25 @@ jobs:
           adb start-server
           adb version
 
-      - name: Install Android build template
-        timeout-minutes: 5
-        env:
-          ANDROID_HOME: ${{ env.ANDROID_HOME }}
-          ANDROID_SDK_ROOT: ${{ env.ANDROID_HOME }}
+      - name: Install Android build template from Godot export templates
         run: |
-          ./Godot_v4.3-stable_linux.x86_64 --headless --editor --path shadow_reign --install-android-build-template --quit
-          if [ ! -d shadow_reign/android/build ]; then
-            echo "Godot Android build template directory was not created."
-            find shadow_reign -maxdepth 3 -type d -print
+          ANDROID_SOURCE="$(find /tmp/godot-templates -type f -name android_source.zip -print -quit)"
+          if [ -z "$ANDROID_SOURCE" ]; then
+            echo "android_source.zip is missing from the Godot export templates."
+            find /tmp/godot-templates -maxdepth 3 -type f -print
             exit 1
           fi
+          echo "Found Android template: $ANDROID_SOURCE"
+          unzip -l "$ANDROID_SOURCE" | head -40
+          mkdir -p shadow_reign/android/build
+          unzip -oq "$ANDROID_SOURCE" -d shadow_reign/android/build
+          if [ ! -f shadow_reign/android/build/build.gradle ] && [ ! -f shadow_reign/android/build/settings.gradle ]; then
+            echo "Gradle template extraction did not produce expected project files."
+            find shadow_reign/android -maxdepth 4 -type f -print | head -100
+            exit 1
+          fi
+          echo "Godot Android Gradle template installed."
+          ls -la shadow_reign/android/build
 
       - name: Export Android debug APK
         env:
