@@ -48,11 +48,23 @@ jobs:
       - name: Import project
         run: ./Godot_v4.3-stable_linux.x86_64 --headless --editor --path shadow_reign --quit
 
+      - name: Start Android Debug Bridge
+        run: |
+          adb start-server
+          adb version
+
       - name: Install Android build template
-        timeout-minutes: 3
+        timeout-minutes: 5
+        env:
+          ANDROID_HOME: ${{ env.ANDROID_HOME }}
+          ANDROID_SDK_ROOT: ${{ env.ANDROID_HOME }}
         run: |
           ./Godot_v4.3-stable_linux.x86_64 --headless --editor --path shadow_reign --install-android-build-template --quit
-          test -s shadow_reign/android/build/build.gradle || test -d shadow_reign/android/build
+          if [ ! -d shadow_reign/android/build ]; then
+            echo "Godot Android build template directory was not created."
+            find shadow_reign -maxdepth 3 -type d -print
+            exit 1
+          fi
 
       - name: Export Android debug APK
         env:
