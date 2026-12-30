@@ -28,6 +28,7 @@ var body_material: StandardMaterial3D
 var player: Node3D
 var attack_hitbox: Area3D
 var animation_controller: Node
+var enemy_visual: Node3D
 
 func _ready() -> void:
 	health = max_health
@@ -62,7 +63,12 @@ func _ready() -> void:
 			var enemy_model := enemy_scene.instantiate() as Node3D
 			if enemy_model != null:
 				enemy_model.name = "HollowGuard_Quaternius"
+				enemy_visual = enemy_model
 				add_child(enemy_model)
+				animation_controller = AnimationControllerScript.new()
+				animation_controller.name = "CharacterAnimationController"
+				enemy_model.add_child(animation_controller)
+				animation_controller.call("configure", enemy_model, "res://assets/animations/player/movement/UAL1_Standard.glb")
 				mesh.visible = false
 
 	var hurtbox := HurtboxScript.new()
@@ -74,6 +80,7 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	if state == AIState.DEAD:
+		_update_animation()
 		state_timer -= delta
 		if state_timer <= 0.0:
 			queue_free()
@@ -127,7 +134,7 @@ func _update_animation() -> void:
 		AIState.TELEGRAPH:
 			animation_controller.call("play_clip", &"Sword_Idle")
 		AIState.ATTACK:
-			animation_controller.call("play_clip", &"Sword_Attack")
+			animation_controller.call("play_clip", &"Sword_Attack", 0.08, true)
 		AIState.HITSTUN:
 			animation_controller.call("play_clip", &"Hit_Chest")
 		AIState.DEAD:
@@ -141,6 +148,8 @@ func _update_pursuit() -> void:
 	var dx := player.global_position.x - global_position.x
 	if absf(dx) > 0.01:
 		facing = signf(dx)
+		if is_instance_valid(enemy_visual):
+			enemy_visual.rotation.y = 0.0 if facing > 0.0 else PI
 	if absf(dx) > attack_range:
 		state = AIState.CHASE
 		velocity.x = facing * chase_speed
