@@ -27,6 +27,10 @@ func _ready() -> void:
 	_spawn_player()
 	_spawn_enemy()
 	_spawn_hud()
+	# Remove the scene-authored boot diagnostic only after every core node spawned.
+	var boot_diagnostic := get_node_or_null("BootDiagnostic") as CanvasLayer
+	if boot_diagnostic:
+		boot_diagnostic.visible = false
 
 func _setup_input_actions() -> void:
 	_add_key_action("move_left", KEY_A)
