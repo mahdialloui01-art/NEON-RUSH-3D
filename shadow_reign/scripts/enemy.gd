@@ -2,14 +2,19 @@ extends CharacterBody3D
 class_name ShadowEnemy
 
 signal died
+signal health_changed(value: int)
 
+@export var max_health := 60
 var health := 60
 var speed := 2.4
 var attack_timer := 0.0
 var gravity := 22.0
+var hit_flash_timer := 0.0
+var body_material: StandardMaterial3D
 var player: Node3D
 
 func _ready() -> void:
+	health = max_health
 	var collision := CollisionShape3D.new()
 	var shape := CapsuleShape3D.new()
 	shape.radius = 0.48
@@ -23,14 +28,20 @@ func _ready() -> void:
 	capsule.height = 1.7
 	mesh.mesh = capsule
 	mesh.position.y = 0.85
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color("7b2638")
-	mat.metallic = 0.25
-	mesh.material_override = mat
+	body_material = StandardMaterial3D.new()
+	body_material.albedo_color = Color("7b2638")
+	body_material.metallic = 0.25
+	body_material.emission_enabled = true
+	body_material.emission = Color("4a1020")
+	body_material.emission_energy_multiplier = 0.35
+	mesh.material_override = body_material
 	add_child(mesh)
 
 func _physics_process(delta: float) -> void:
 	attack_timer = maxf(0.0, attack_timer - delta)
+	hit_flash_timer = maxf(0.0, hit_flash_timer - delta)
+	if hit_flash_timer <= 0.0:
+		body_material.emission_energy_multiplier = 0.35
 	if not is_instance_valid(player):
 		velocity.x = move_toward(velocity.x, 0.0, speed)
 	else:
@@ -48,7 +59,12 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 
 func take_damage(amount: int) -> void:
-	health -= amount
 	if health <= 0:
+		return
+	health = maxi(0, health - amount)
+	health_changed.emit(health)
+	hit_flash_timer = 0.12
+	body_material.emission_energy_multiplier = 2.0
+	if health == 0:
 		died.emit()
 		queue_free()
