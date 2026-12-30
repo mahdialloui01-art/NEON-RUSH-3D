@@ -141,19 +141,19 @@ func _update_animation() -> void:
 		CombatState.IDLE:
 			animation_controller.call("play_clip", &"Idle_Loop")
 		CombatState.MOVE:
-			animation_controller.play_clip(&"Jog_Fwd_Loop" if absf(velocity.x) > move_speed * 0.65 else &"Walk_Loop")
+			animation_controller.call("play_clip", &"Jog_Fwd_Loop" if absf(velocity.x) > move_speed * 0.65 else &"Walk_Loop")
 		CombatState.JUMP:
-			animation_controller.play_clip(&"Jump_Start")
+			animation_controller.call("play_clip", &"Jump_Start")
 		CombatState.FALL:
-			animation_controller.play_clip(&"Jump_Loop")
+			animation_controller.call("play_clip", &"Jump_Loop")
 		CombatState.DODGE:
-			animation_controller.play_clip(&"Roll")
+			animation_controller.call("play_clip", &"Roll")
 		CombatState.ATTACK:
-			animation_controller.play_clip(&"Sword_Attack")
+			animation_controller.call("play_clip", &"Sword_Attack")
 		CombatState.HITSTUN:
-			animation_controller.play_clip(&"Hit_Chest")
+			animation_controller.call("play_clip", &"Hit_Chest")
 		CombatState.DEAD:
-			animation_controller.play_clip(&"Death01")
+			animation_controller.call("play_clip", &"Death01")
 
 func _update_movement(delta: float) -> void:
 	# Read the action map here so both physical keys and virtual touch buttons
