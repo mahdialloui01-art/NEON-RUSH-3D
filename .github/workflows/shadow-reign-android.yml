@@ -47,6 +47,9 @@ jobs:
       - name: Import project
         run: ./Godot_v4.3-stable_linux.x86_64 --headless --editor --path shadow_reign --quit
 
+      - name: Install Android build template
+        run: ./Godot_v4.3-stable_linux.x86_64 --headless --editor --path shadow_reign --install-android-build-template
+
       - name: Export Android debug APK
         env:
           ANDROID_HOME: ${{ env.ANDROID_HOME }}
