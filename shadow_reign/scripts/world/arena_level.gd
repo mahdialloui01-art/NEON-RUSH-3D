@@ -1,26 +1,10 @@
 extends Node3D
-## Greybox level module. Replace these blockout meshes with licensed, authored art
-## without changing the gameplay scene contract.
+## Procedural greybox environment. Main camera is owned by main.tscn.
 
 func _ready() -> void:
-	_build_environment()
 	_build_ground()
 	_build_architecture()
 	_build_lighting()
-	_build_camera()
-
-func _build_environment() -> void:
-	var world := WorldEnvironment.new()
-	world.name = "WorldEnvironment"
-	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color("090d17")
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("71809e")
-	env.ambient_light_energy = 0.42
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	world.environment = env
-	add_child(world)
 
 func _build_ground() -> void:
 	var body := StaticBody3D.new()
@@ -43,18 +27,13 @@ func _build_architecture() -> void:
 	for i in range(8):
 		var x := -10.5 + float(i) * 3.0
 		var height := [3.8, 2.7, 4.4, 3.1, 4.1, 2.9, 4.5, 3.4][i]
-		_add_box("RuinedPier_%02d" % i, Vector3(0.72, height, 0.9),
-			Vector3(x, height * 0.5 - 0.22, -2.0), Color("242b3b"))
-	_add_box("RearWall", Vector3(25.0, 5.0, 0.65),
-		Vector3(0.0, 2.25, -3.25), Color("111827"))
-	_add_box("BrokenLintel_Left", Vector3(4.2, 0.55, 0.9),
-		Vector3(-8.4, 4.3, -2.5), Color("303345"))
-	_add_box("BrokenLintel_Right", Vector3(3.0, 0.45, 0.9),
-		Vector3(8.8, 3.8, -2.5), Color("303345"))
+		_add_box("RuinedPier_%02d" % i, Vector3(0.72, height, 0.9), Vector3(x, height * 0.5 - 0.22, -2.0), Color("242b3b"))
+	_add_box("RearWall", Vector3(25.0, 5.0, 0.65), Vector3(0.0, 2.25, -3.25), Color("111827"))
+	_add_box("BrokenLintel_Left", Vector3(4.2, 0.55, 0.9), Vector3(-8.4, 4.3, -2.5), Color("303345"))
+	_add_box("BrokenLintel_Right", Vector3(3.0, 0.45, 0.9), Vector3(8.8, 3.8, -2.5), Color("303345"))
 	for i in range(5):
 		var x := -9.0 + float(i) * 4.5
-		_add_box("DistantRuins_%02d" % i, Vector3(2.4, 6.5, 0.35),
-			Vector3(x, 2.8, -5.0), Color("0d1422"))
+		_add_box("DistantRuins_%02d" % i, Vector3(2.4, 6.5, 0.35), Vector3(x, 2.8, -5.0), Color("0d1422"))
 
 func _build_lighting() -> void:
 	var key := DirectionalLight3D.new()
@@ -72,19 +51,6 @@ func _build_lighting() -> void:
 		lamp.omni_range = 5.0
 		lamp.shadow_enabled = false
 		add_child(lamp)
-
-func _build_camera() -> void:
-	var camera := Camera3D.new()
-	camera.name = "GameplayCamera"
-	camera.position = Vector3(0.0, 6.0, 18.0)
-	camera.look_at(Vector3(0.0, 1.0, 0.0), Vector3.UP)
-	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.size = 13.5
-	camera.near = 0.1
-	camera.far = 120.0
-	add_child(camera)
-	camera.current = true
-	camera.make_current()
 
 func _add_box(node_name: String, dimensions: Vector3, at: Vector3, tint: Color) -> void:
 	var node := MeshInstance3D.new()
