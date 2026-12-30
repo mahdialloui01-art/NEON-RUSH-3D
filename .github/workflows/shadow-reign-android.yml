@@ -70,8 +70,12 @@ jobs:
             find shadow_reign/android -maxdepth 4 -type f -print | head -100
             exit 1
           fi
-          echo "Godot Android Gradle template installed."
-          ls -la shadow_reign/android/build
+          # Match Godot 4.3's template identifier; the editor normally writes this during installation.
+          printf '%s\n' '4.3.stable' > shadow_reign/android/.build_version
+          touch shadow_reign/android/.gdignore
+          test -s shadow_reign/android/.build_version
+          echo "Godot Android Gradle template installed with version metadata."
+          ls -la shadow_reign/android shadow_reign/android/build
 
       - name: Export Android debug APK
         env:
