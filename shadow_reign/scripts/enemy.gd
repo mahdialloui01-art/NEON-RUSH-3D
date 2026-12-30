@@ -6,6 +6,7 @@ signal health_changed(value: int)
 
 const HitboxScript = preload("res://scripts/combat/combat_hitbox.gd")
 const HurtboxScript = preload("res://scripts/combat/combat_hurtbox.gd")
+const AnimationControllerScript = preload("res://scripts/animation/character_animation_controller.gd")
 
 enum AIState { IDLE, CHASE, TELEGRAPH, ATTACK, RECOVERY, HITSTUN, DEAD }
 
@@ -26,6 +27,7 @@ var facing := -1.0
 var body_material: StandardMaterial3D
 var player: Node3D
 var attack_hitbox: Area3D
+var animation_controller: Node
 
 func _ready() -> void:
 	health = max_health
@@ -72,6 +74,9 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	if state == AIState.DEAD:
+		state_timer -= delta
+		if state_timer <= 0.0:
+			queue_free()
 		return
 	attack_cooldown = maxf(0.0, attack_cooldown - delta)
 	state_timer = maxf(0.0, state_timer - delta)
@@ -109,6 +114,24 @@ func _physics_process(delta: float) -> void:
 		velocity.y = 0.0
 	velocity.z = 0.0
 	move_and_slide()
+	_update_animation()
+
+func _update_animation() -> void:
+	if not is_instance_valid(animation_controller):
+		return
+	match state:
+		AIState.IDLE, AIState.RECOVERY:
+			animation_controller.play_clip(&"Idle_Loop")
+		AIState.CHASE:
+			animation_controller.play_clip(&"Jog_Fwd_Loop")
+		AIState.TELEGRAPH:
+			animation_controller.play_clip(&"Sword_Idle")
+		AIState.ATTACK:
+			animation_controller.play_clip(&"Sword_Attack")
+		AIState.HITSTUN:
+			animation_controller.play_clip(&"Hit_Chest")
+		AIState.DEAD:
+			animation_controller.play_clip(&"Death01")
 
 func _update_pursuit() -> void:
 	if not is_instance_valid(player):
@@ -156,8 +179,9 @@ func take_damage(amount: int) -> void:
 	body_material.emission_energy_multiplier = 2.0
 	if health == 0:
 		state = AIState.DEAD
+		state_timer = 1.15
+		attack_hitbox.deactivate()
 		died.emit()
-		queue_free()
 		return
 	state = AIState.HITSTUN
 	state_timer = 0.18
