@@ -86,8 +86,8 @@ func _build_camera() -> void:
 	camera.rotation_degrees = Vector3(-11.0, 0.0, 0.0)
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	camera.size = 13.5
-	camera.current = true
 	add_child(camera)
+	camera.make_current()
 
 func _add_box(node_name: String, dimensions: Vector3, at: Vector3, tint: Color) -> void:
 	var node := MeshInstance3D.new()
