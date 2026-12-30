@@ -8,6 +8,7 @@ signal combo_changed(value: int)
 const HitboxScript = preload("res://scripts/combat/combat_hitbox.gd")
 const HurtboxScript = preload("res://scripts/combat/combat_hurtbox.gd")
 const AnimationControllerScript = preload("res://scripts/animation/character_animation_controller.gd")
+const AnimationControllerScript = preload("res://scripts/animation/character_animation_controller.gd")
 
 enum CombatState { IDLE, MOVE, JUMP, FALL, DODGE, ATTACK, HITSTUN, DEAD }
 
@@ -32,6 +33,7 @@ var hitstun_timer := 0.0
 var queued_combo := false
 var visual: Node3D
 var attack_hitbox: Area3D
+var animation_controller: Node
 var animation_controller: Node
 
 const COMBO_DAMAGE := [20, 25, 35]
