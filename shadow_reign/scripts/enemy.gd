@@ -52,6 +52,17 @@ func _ready() -> void:
 	mesh.material_override = body_material
 	add_child(mesh)
 
+	# Optional licensed Quaternius enemy model; retain capsule fallback for CI.
+	var enemy_model_path := "res://assets/characters/Orc_Male.glb"
+	if ResourceLoader.exists(enemy_model_path):
+		var enemy_scene := load(enemy_model_path) as PackedScene
+		if enemy_scene != null:
+			var enemy_model := enemy_scene.instantiate() as Node3D
+			if enemy_model != null:
+				enemy_model.name = "HollowGuard_Quaternius"
+				add_child(enemy_model)
+				mesh.visible = false
+
 	var hurtbox := HurtboxScript.new()
 	hurtbox.name = "Hurtbox"
 	add_child(hurtbox)
