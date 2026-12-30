@@ -1,6 +1,5 @@
 extends Node3D
-## Composition root. Camera is authored in main.tscn so Android always has
-## an active camera before procedural gameplay nodes are spawned.
+## Composition root with staged boot diagnostics for Android.
 
 const PlayerScript = preload("res://scripts/player.gd")
 const EnemyScript = preload("res://scripts/enemy.gd")
@@ -13,24 +12,59 @@ var hud: CanvasLayer
 var finished := false
 
 func _ready() -> void:
+	_set_boot_status("BOOT 1/6: INPUT")
+	await get_tree().process_frame
 	_setup_input_actions()
 	add_to_group("game_controller")
+
+	_set_boot_status("BOOT 2/6: CAMERA")
+	await get_tree().process_frame
 	var camera := get_node_or_null("GameplayCamera") as Camera3D
 	if camera:
 		camera.current = true
 		camera.make_current()
 	else:
 		push_error("SHADOW REIGN: Main GameplayCamera is missing.")
+		_set_boot_status("ERROR: CAMERA MISSING")
+		return
+
+	_set_boot_status("BOOT 3/6: WORLD")
+	await get_tree().process_frame
 	var level := LevelScript.new()
 	level.name = "ForgottenVillageGreybox"
 	add_child(level)
+
+	_set_boot_status("BOOT 4/6: PLAYER")
+	await get_tree().process_frame
 	_spawn_player()
+	if not is_instance_valid(player):
+		_set_boot_status("ERROR: PLAYER SPAWN FAILED")
+		return
+
+	_set_boot_status("BOOT 5/6: ENEMY")
+	await get_tree().process_frame
 	_spawn_enemy()
+	if not is_instance_valid(enemy):
+		_set_boot_status("ERROR: ENEMY SPAWN FAILED")
+		return
+
+	_set_boot_status("BOOT 6/6: HUD")
+	await get_tree().process_frame
 	_spawn_hud()
-	# Remove the scene-authored boot diagnostic only after every core node spawned.
+	if not is_instance_valid(hud):
+		_set_boot_status("ERROR: HUD SPAWN FAILED")
+		return
+
+	_set_boot_status("READY")
+	await get_tree().process_frame
 	var boot_diagnostic := get_node_or_null("BootDiagnostic") as CanvasLayer
 	if boot_diagnostic:
 		boot_diagnostic.visible = false
+
+func _set_boot_status(message: String) -> void:
+	var label := get_node_or_null("BootDiagnostic/BootLabel") as Label
+	if label:
+		label.text = "SHADOW REIGN\n" + message
 
 func _setup_input_actions() -> void:
 	_add_key_action("move_left", KEY_A)
