@@ -57,14 +57,16 @@ func configure(character_root: Node3D, animation_source_path: String) -> bool:
 	_validate_track_targets()
 	return true
 
-func play_clip(requested_name: StringName, blend_time: float = 0.12) -> void:
+func play_clip(requested_name: StringName, blend_time: float = 0.12, restart: bool = false) -> void:
 	if not is_instance_valid(animation_player):
 		return
 	var resolved_name := _resolve_clip_name(requested_name)
-	if resolved_name == &"" or resolved_name == current_clip:
+	if resolved_name == &"":
+		return
+	if resolved_name == current_clip and not restart:
 		return
 	current_clip = resolved_name
-	animation_player.play(resolved_name, blend_time)
+	animation_player.play(resolved_name, blend_time, 1.0, restart)
 
 func stop() -> void:
 	if is_instance_valid(animation_player):
