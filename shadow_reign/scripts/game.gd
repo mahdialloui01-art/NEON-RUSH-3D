@@ -22,6 +22,25 @@ func _ready() -> void:
 	_spawn_player()
 	_spawn_enemy()
 	_spawn_hud()
+	_activate_gameplay_camera(level)
+
+func _activate_gameplay_camera(level: Node3D) -> void:
+	# Reassert the camera only after the complete scene tree has entered the
+	# viewport. This avoids a blank Android frame when a camera is created by
+	# a dynamically-added level node during _ready().
+	var camera := level.get_node_or_null("GameplayCamera") as Camera3D
+	if camera == null:
+		camera = Camera3D.new()
+		camera.name = "GameplayCamera"
+		add_child(camera)
+	camera.position = Vector3(0.0, 6.0, 18.0)
+	camera.look_at(Vector3(0.0, 1.0, 0.0), Vector3.UP)
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.size = 13.5
+	camera.near = 0.1
+	camera.far = 120.0
+	camera.current = true
+	camera.make_current()
 
 func _setup_input_actions() -> void:
 	_add_key_action("move_left", KEY_A)
@@ -67,8 +86,6 @@ func _spawn_hud() -> void:
 func player_attack(origin: Vector3, damage: int) -> void:
 	if finished or not is_instance_valid(enemy):
 		return
-	# Temporary greybox range check. Production combat will use authored
-	# hitboxes/hurtboxes and attack data with startup/active/recovery frames.
 	if absf(enemy.global_position.x - origin.x) <= 1.5:
 		enemy.take_damage(damage)
 
