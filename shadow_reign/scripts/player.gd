@@ -7,6 +7,7 @@ signal combo_changed(value: int)
 
 const HitboxScript = preload("res://scripts/combat/combat_hitbox.gd")
 const HurtboxScript = preload("res://scripts/combat/combat_hurtbox.gd")
+const AnimationControllerScript = preload("res://scripts/animation/character_animation_controller.gd")
 
 enum CombatState { IDLE, MOVE, JUMP, FALL, DODGE, ATTACK, HITSTUN, DEAD }
 
@@ -31,6 +32,7 @@ var hitstun_timer := 0.0
 var queued_combo := false
 var visual: Node3D
 var attack_hitbox: Area3D
+var animation_controller: Node
 
 const COMBO_DAMAGE := [20, 25, 35]
 const ATTACK_STARTUP := [0.08, 0.10, 0.14]
@@ -71,6 +73,10 @@ func _ready() -> void:
 			if hero_model != null:
 				hero_model.name = "Kael_Quaternius"
 				visual.add_child(hero_model)
+				animation_controller = AnimationControllerScript.new()
+				animation_controller.name = "CharacterAnimationController"
+				hero_model.add_child(animation_controller)
+				animation_controller.configure(hero_model, "res://assets/animations/player/movement/UAL1_Standard.glb")
 				mesh.visible = false
 
 	var blade := MeshInstance3D.new()
@@ -124,6 +130,28 @@ func _physics_process(delta: float) -> void:
 
 	velocity.z = 0.0
 	move_and_slide()
+	_update_animation()
+
+func _update_animation() -> void:
+	if not is_instance_valid(animation_controller):
+		return
+	match state:
+		CombatState.IDLE:
+			animation_controller.play_clip(&"Idle_Loop")
+		CombatState.MOVE:
+			animation_controller.play_clip(&"Jog_Fwd_Loop" if absf(velocity.x) > move_speed * 0.65 else &"Walk_Loop")
+		CombatState.JUMP:
+			animation_controller.play_clip(&"Jump_Start")
+		CombatState.FALL:
+			animation_controller.play_clip(&"Jump_Loop")
+		CombatState.DODGE:
+			animation_controller.play_clip(&"Roll")
+		CombatState.ATTACK:
+			animation_controller.play_clip(&"Sword_Attack")
+		CombatState.HITSTUN:
+			animation_controller.play_clip(&"Hit_Chest")
+		CombatState.DEAD:
+			animation_controller.play_clip(&"Death01")
 
 func _update_movement(delta: float) -> void:
 	# Read the action map here so both physical keys and virtual touch buttons
