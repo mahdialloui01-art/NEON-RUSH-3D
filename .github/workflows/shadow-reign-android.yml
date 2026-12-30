@@ -1,0 +1,63 @@
+name: SHADOW REIGN Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [shadow-reign-prototype]
+    paths:
+      - "shadow_reign/**"
+      - ".github/workflows/shadow-reign-android.yml"
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Download Godot 4.3
+        run: |
+          wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
+          unzip -q Godot_v4.3-stable_linux.x86_64.zip
+          chmod +x Godot_v4.3-stable_linux.x86_64
+
+      - name: Install Godot export templates
+        run: |
+          wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.3.stable"
+          unzip -q Godot_v4.3-stable_export_templates.tpz -d /tmp/godot-templates
+          cp -r /tmp/godot-templates/templates/* "$HOME/.local/share/godot/export_templates/4.3.stable/"
+
+      - name: Import project
+        run: ./Godot_v4.3-stable_linux.x86_64 --headless --editor --path shadow_reign --quit
+
+      - name: Export Android debug APK
+        env:
+          ANDROID_HOME: ${{ env.ANDROID_HOME }}
+          ANDROID_SDK_ROOT: ${{ env.ANDROID_HOME }}
+        run: |
+          mkdir -p shadow_reign/build
+          ./Godot_v4.3-stable_linux.x86_64 --headless --path shadow_reign --export-debug "Android" shadow_reign/build/SHADOW_REIGN-debug.apk
+
+      - name: Verify APK
+        run: test -s shadow_reign/build/SHADOW_REIGN-debug.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SHADOW-REIGN-Android-debug
+          path: shadow_reign/build/SHADOW_REIGN-debug.apk
+          if-no-files-found: error
+          retention-days: 14
